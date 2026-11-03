@@ -13,17 +13,21 @@
     let redirecting = false;
 
     const hasCurrentAccount = () => {
-        try {
-            const rawAccount = window.localStorage.getItem('currentAccount');
-            if (!rawAccount) {
-                return false;
+        for (const storageName of ['sessionStorage', 'localStorage']) {
+            try {
+                const rawAccount = window[storageName]?.getItem('currentAccount');
+                if (!rawAccount) {
+                    continue;
+                }
+                const account = JSON.parse(rawAccount);
+                if (account && account.id !== null && typeof account.id !== 'undefined' && String(account.id).trim()) {
+                    return true;
+                }
+            } catch (error) {
+                console.warn(`[搜狐号登录监听] ${storageName}.currentAccount 解析失败:`, error.message);
             }
-            const account = JSON.parse(rawAccount);
-            return !!account && account.id !== null && typeof account.id !== 'undefined';
-        } catch (error) {
-            console.warn('[搜狐号登录监听] currentAccount 解析失败:', error.message);
-            return false;
         }
+        return false;
     };
 
     const hasAccountEntry = () => ACCOUNT_LINK_SELECTORS.some(selector => document.querySelector(selector));

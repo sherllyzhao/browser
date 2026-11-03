@@ -136,6 +136,28 @@
         }
     }
 
+    // 搜狐新版将选中的账号写入 sessionStorage，旧版曾使用 localStorage。
+    // 授权流程的登录判断必须兼容两种存储，否则账号中心已登录仍会被误判为未登录。
+    function getCurrentSohuAccount() {
+        const storageNames = ['sessionStorage', 'localStorage'];
+        for (const storageName of storageNames) {
+            try {
+                const storage = window[storageName];
+                const rawAccount = storage && storage.getItem('currentAccount');
+                if (!rawAccount) {
+                    continue;
+                }
+                const account = JSON.parse(rawAccount);
+                if (account && account.id !== null && typeof account.id !== 'undefined' && String(account.id).trim()) {
+                    return account;
+                }
+            } catch (error) {
+                console.warn(`[搜狐号授权] ${storageName}.currentAccount 解析失败:`, error.message);
+            }
+        }
+        return null;
+    }
+
     function readNestedValue(source, path) {
         if (!source || !path) {
             return undefined;
@@ -648,7 +670,7 @@
                                 return;
                             }
 
-                            const currentAccount = localStorage.getItem('currentAccount') ? JSON.parse(localStorage.getItem('currentAccount')) : null;
+                            const currentAccount = getCurrentSohuAccount();
 
                             // 🔑 未登录（如 relaunch 后新窗口落在登录页）：缓存授权数据后退出，
                             // 等用户登录、页面跳转脚本重新注入时由"自愈"逻辑自动继续上报。
@@ -983,11 +1005,11 @@
 
             // currentAccount 由页面框架异步写入，轮询等待最多 20 秒
             let waitedMs = 0;
-            while (!localStorage.getItem('currentAccount') && waitedMs < 20000) {
+            while (!getCurrentSohuAccount() && waitedMs < 20000) {
                 await nativeDelay(1000);
                 waitedMs += 1000;
             }
-            if (!localStorage.getItem('currentAccount')) {
+            if (!getCurrentSohuAccount()) {
                 console.log('[搜狐号授权] ⏳ 检测到待处理授权数据但尚未登录，等待登录后页面跳转自动继续');
                 return;
             }
@@ -1064,8 +1086,8 @@
                         continue;
                     }
 
-                    // 轮询检测登录态：localStorage.currentAccount 存在表示已登录
-                    const currentAccount = localStorage.getItem('currentAccount') ? JSON.parse(localStorage.getItem('currentAccount')) : null;
+                    // 轮询检测登录态：搜狐新版使用 sessionStorage.currentAccount，兼容旧版 localStorage
+                    const currentAccount = getCurrentSohuAccount();
                     if (currentAccount && currentAccount.id) {
                         console.log(`[搜狐号授权] ✅ 兜底第 ${attempt} 次轮询检测到已登录，触发自愈机制处理待授权数据`);
                         // 不直接调用 processSohuhaoAuthData，而是刷新页面让自愈机制处理
