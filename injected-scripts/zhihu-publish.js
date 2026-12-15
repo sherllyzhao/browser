@@ -1042,6 +1042,141 @@
     // 9. 发布视频到知乎（移到 IIFE 内部以访问变量）
     // ===========================
 
+    // 使用 Calendar 的语义类名导航，不依赖打包生成的 css-* 类名。
+    async function selectZhihuCalendarDate(sendTime) {
+        if (typeof delay !== "function") {
+            throw new Error("日期选择缺少 delay 等待函数");
+        }
+        const dateMatch = String(sendTime).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]|$)/);
+        if (!dateMatch) {
+            throw new Error(`定时发布日期格式无效：${sendTime}`);
+        }
+        const [, yearText, monthText, dayText] = dateMatch;
+        const targetYear = Number(yearText);
+        const targetMonth = Number(monthText);
+        const targetDay = Number(dayText);
+        if (targetYear < 1000 || targetMonth < 1 || targetMonth > 12
+            || targetDay < 1 || targetDay > new Date(targetYear, targetMonth, 0).getDate()) {
+            throw new Error(`定时发布日期不存在：${yearText}-${monthText}-${dayText}`);
+        }
+
+        // Popover 可能挂载到 body；每次重新查询，兼容 React 替换日历节点。
+        const readCalendar = () => {
+            const calendars = Array.from(document.querySelectorAll(".Calendar")).filter(element =>
+                element.getClientRects().length > 0 && element.querySelector(".Calendar-topToolDate"));
+            if (calendars.length > 1) {
+                throw new Error("存在多个可见日历，无法确定定时发布日期选择器");
+            }
+            const calendar = calendars[0];
+            if (!calendar) return null;
+            const heading = calendar.querySelector(".Calendar-topToolDate").textContent;
+            const match = heading.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
+            if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) {
+                throw new Error(`无法识别日历年月：${heading}`);
+            }
+            return { calendar, year: Number(match[1]), month: Number(match[2]) };
+        };
+        let current = readCalendar();
+        const calendarDeadline = Date.now() + 5000;
+        while (!current && Date.now() < calendarDeadline) {
+            await delay(100);
+            current = readCalendar();
+        }
+        if (!current) {
+            throw new Error("日期选择器日历未显示");
+        }
+
+        const targetIndex = targetYear * 12 + targetMonth - 1;
+        const maxSteps = Math.abs(targetYear - current.year) + 12;
+        let steps = 0;
+        while (current.year !== targetYear || current.month !== targetMonth) {
+            if (steps++ >= maxSteps) {
+                throw new Error("日历翻页次数超出预期，停止选择日期");
+            }
+            const currentIndex = current.year * 12 + current.month - 1;
+            const difference = targetIndex - currentIndex;
+            const useYear = Math.abs(difference) >= 12;
+            const direction = difference > 0 ? "next" : "prev";
+            const button = current.calendar.querySelector(
+                `.Calendar-topToolButton--${direction}${useYear ? "Year" : "Month"}`
+            );
+            if (!button || typeof button.click !== "function" || button.disabled
+                || button.getAttribute("aria-disabled") === "true" || button.classList.contains("is-disabled")) {
+                throw new Error(`日历${difference > 0 ? "向后" : "向前"}翻${useYear ? "年" : "月"}按钮不可用`);
+            }
+            const expectedIndex = currentIndex + (difference > 0 ? 1 : -1) * (useYear ? 12 : 1);
+            button.click();
+            const pageDeadline = Date.now() + 5000;
+            let next = null;
+            while (Date.now() < pageDeadline) {
+                await delay(100);
+                next = readCalendar();
+                if (next && next.year * 12 + next.month - 1 === expectedIndex) break;
+            }
+            if (!next || next.year * 12 + next.month - 1 !== expectedIndex) {
+                throw new Error("日历翻页失败，未显示预期年月");
+            }
+            current = next;
+        }
+
+        const days = Array.from(current.calendar.querySelectorAll(".Calendar-day")).filter(element =>
+            !element.classList.contains("is-not-this-month") && element.textContent.trim() === String(targetDay));
+        const day = days[0];
+        if (days.length !== 1 || typeof day?.click !== "function") {
+            throw new Error(`日历中找不到唯一的目标日期：${yearText}-${monthText}-${dayText}`);
+        }
+        if (day.classList.contains("is-disabled") || day.getAttribute("aria-disabled") === "true") {
+            throw new Error(`目标日期不可选：${yearText}-${monthText}-${dayText}`);
+        }
+        day.click();
+        await delay(300);
+        console.log(`[知乎发布] ✅ 已点击定时发布日期：${yearText}-${monthText}-${dayText}`);
+    }
+
+    // 按可见选项文字选择时间，兼容挂载在 body 下的下拉列表。
+    async function selectZhihuTimeOption(picker, value, label) {
+        if (typeof delay !== "function") {
+            throw new Error("时间选择缺少 delay 等待函数");
+        }
+        const trigger = picker?.querySelector('.Select-button');
+        if (!trigger || typeof trigger.click !== "function" || trigger.disabled
+            || trigger.getAttribute("aria-disabled") === "true") {
+            throw new Error(`${label}选择器触发按钮不可用`);
+        }
+        const optionSelector = 'button[role="option"]';
+        const isVisible = element => element.getClientRects().length > 0;
+        // 排除展开前已经可见的其他下拉选项，避免小时和分钟的同名选项互相干扰。
+        const previouslyVisible = new Set(
+            Array.from(document.querySelectorAll(optionSelector)).filter(isVisible)
+        );
+        trigger.click();
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+            const localOptions = Array.from(picker.querySelectorAll(optionSelector)).filter(isVisible);
+            const options = localOptions.length > 0 ? localOptions
+                : Array.from(document.querySelectorAll(optionSelector)).filter(element =>
+                    isVisible(element) && !previouslyVisible.has(element));
+            const matches = options.filter(element => element.textContent.trim() === value);
+            if (matches.length > 1) {
+                throw new Error(`${label}选项 ${value} 存在多个可见匹配，无法确定目标`);
+            }
+            if (matches.length === 1) {
+                const option = matches[0];
+                if (typeof option.click !== "function" || option.disabled
+                    || option.getAttribute("aria-disabled") === "true"
+                    || option.classList.contains("is-disabled")) {
+                    throw new Error(`${label}选项 ${value} 不可用`);
+                }
+                option.click();
+                await delay(300);
+                console.log(`[知乎发布] ✅ 已点击${label}选项：${value}`);
+                return;
+            }
+            await delay(100);
+        }
+        throw new Error(`未找到可见的${label}选项：${value}`);
+    }
+
     // 填写表单数据
     async function fillFormData(dataObj) {
         console.log("🚀 ~ fillFormData ~ dataObj: ", dataObj);
@@ -1327,8 +1462,104 @@
 
                             await delay(2000); // 等待渲染完成
 
-                            const publishTime = dataObj.video.formData.send_set;
+                            const publishTime = dataObj.video.formData.send_set; // 1=即时发布, 2=定时发布
                             console.log("🚀 ~ tryUploadImage ~ publishTime: ", publishTime);
+                            const sendTime = dataObj.video?.formData?.send_time;
+                            console.log("🚀 ~ tryUploadImage ~ sendTime: ", sendTime); // 定时发布的时间
+                            if (Number(publishTime) === 2 && sendTime) {
+                                const timeMatch = String(sendTime).trim().match(
+                                    /^\d{4}-\d{1,2}-\d{1,2}[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/
+                                );
+                                if (!timeMatch || Number(timeMatch[1]) > 23 || Number(timeMatch[2]) > 59
+                                    || (timeMatch[3] !== undefined && Number(timeMatch[3]) > 59)) {
+                                    throw new Error(`定时发布时间格式无效：${sendTime}`);
+                                }
+                                const hour = timeMatch[1].padStart(2, "0");
+                                const minute = timeMatch[2];
+                                // 通过设置项文字定位开关，避免依赖知乎打包生成的 css-* 类名。
+                                const findScheduledPublishSwitch = () => {
+                                    const labels = document.querySelectorAll("label");
+                                    for (const label of labels) {
+                                        if (label.textContent.replace(/\s+/g, "") !== "定时发布") {
+                                            continue;
+                                        }
+                                        const control = label.control;
+                                        if (control && control.matches('input[type="checkbox"]')) {
+                                            return control;
+                                        }
+                                        const switches = label.parentElement?.querySelectorAll('input[type="checkbox"]');
+                                        if (switches?.length === 1) {
+                                            return switches[0];
+                                        }
+                                    }
+                                    return null;
+                                };
+
+                                let scheduleSwitch = findScheduledPublishSwitch();
+                                const switchDeadline = Date.now() + 5000;
+                                while (!scheduleSwitch && Date.now() < switchDeadline) {
+                                    await delay(200);
+                                    scheduleSwitch = findScheduledPublishSwitch();
+                                }
+                                if (!scheduleSwitch || typeof scheduleSwitch.click !== "function") {
+                                    throw new Error('找不到“定时发布”对应的开关');
+                                }
+                                if (!scheduleSwitch.checked) {
+                                    if (scheduleSwitch.disabled) {
+                                        throw new Error("定时发布开关不可用");
+                                    }
+                                    scheduleSwitch.click();
+                                }
+
+                                const timePickerEle = await waitForElement('.DateTimePicker', 30000);
+                                if (!timePickerEle) {
+                                    throw new Error("找不到时间选择器弹窗");
+                                }
+                                const pickers = await waitForElements('.Popover', 10000, 200, timePickerEle, 3);
+                                if (!pickers || pickers.length < 3) {
+                                    throw new Error("找不到时间选择器");
+                                }
+                                const datePicker = pickers[0];
+                                if (!datePicker) {
+                                    throw new Error("日期选择器未找到");
+                                }
+                                const hourPicker = pickers[1];
+                                if (!hourPicker) {
+                                    throw new Error("小时选择器未找到");
+                                }
+                                const minutePicker = pickers[2];
+                                if (!minutePicker) {
+                                    throw new Error("分钟选择器未找到");
+                                }
+
+                                const datePickerTriggerBtn = datePicker.querySelector('.DatePicker-Button');
+                                if (!datePickerTriggerBtn || typeof datePickerTriggerBtn.click !== "function") {
+                                    throw new Error("日期选择器触发按钮未找到");
+                                }
+                                await delay(1000);
+                                datePickerTriggerBtn.click();
+                                await delay(1000);
+                                await selectZhihuCalendarDate(sendTime);
+                                await delay(1000);
+
+                                await selectZhihuTimeOption(hourPicker, hour, "小时");
+                                await delay(1000);
+                                await selectZhihuTimeOption(minutePicker, minute, "分钟");
+
+                                let timePublishBtn = null;
+                                const timeModal = document.querySelector(".Modal");
+                                const timePublishBtns = timeModal.querySelectorAll("button");
+                                if (timePublishBtns.length > 0) {
+                                    timePublishBtns.forEach(btn => {
+                                        if (btn.textContent.trim() === "确认" || btn.textContent.trim() === "确定" || btn.textContent.trim() === "定时发布") {
+                                            timePublishBtn = btn;
+                                        }
+                                    });
+                                }
+                                if (timePublishBtn) {
+                                    timePublishBtn.click();
+                                }
+                            }
 
                             // 找发布按钮
                             const publishBtns = document.querySelectorAll(".Button--primary");
@@ -1336,7 +1567,7 @@
                             let publishBtn = null;
                             if (publishBtns.length > 0) {
                                 publishBtns.forEach(btn => {
-                                    if (btn.textContent.trim() === "发布") {
+                                    if (btn.textContent.trim() === "发布" || btn.textContent.trim() === "定时发布") {
                                         publishBtn = btn;
                                     }
                                 });

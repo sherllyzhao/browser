@@ -58,7 +58,7 @@ function isShipinhaoPublishUrl(rawUrl = '') {
   }
 }
 
-// 修复授权回调脚本写死 dev.china9.cn，但父页面实际在 www.china9.cn 时的 postMessage targetOrigin 报错。
+// 修复授权回调脚本写死 china9.cn，但父页面实际在 www.china9.cn 时的 postMessage targetOrigin 报错。
 // 补丁安装在 china9 父页面，子窗口调用 opener.postMessage 时会优先命中父页面的 postMessage 方法。
 (function installChina9PostMessageTargetOriginShim() {
   try {

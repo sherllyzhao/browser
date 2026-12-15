@@ -19,9 +19,9 @@ if (!['dev', 'prod'].includes(env)) {
 // 定义环境配置
 const envConfig = {
   dev: {
-    aigcPage: 'https://dev.china9.cn',
+    aigcPage: 'https://china9.cn',
     geoPage: 'https://zhjzt.china9.cn',
-    apiDomain: 'https://dev.china9.cn',
+    apiDomain: 'https://china9.cn',
   },
   prod: {
     aigcPage: 'https://www.china9.cn',
@@ -66,12 +66,12 @@ const fallbackConfig = env === 'prod'
         isProduction: false,
         aigcUrl: 'http://localhost:5173/',
         geoUrl: 'http://localhost:8080/#/geo/dashboard',
-        cookieUrl: 'https://dev.china9.cn',
+        cookieUrl: 'https://china9.cn',
         cookieDomain: '.china9.cn',
         domains: {
-          aigcPage: 'https://dev.china9.cn',
+          aigcPage: 'https://china9.cn',
           geoPage: 'https://zhjzt.china9.cn',
-          apiDomain: 'https://dev.china9.cn'
+          apiDomain: 'https://china9.cn'
         }
       };`;
 

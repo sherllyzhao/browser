@@ -1027,7 +1027,7 @@
               secure: true
             });
             await window.browserAPI.setCookie({
-              url: 'https://dev.china9.cn',
+              url: 'https://china9.cn',
               name: 'access_token',
               value: loginData.token,
               domain: '.china9.cn',
@@ -1036,7 +1036,7 @@
               secure: true
             });
             await window.browserAPI.setCookie({
-              url: 'https://dev.china9.cn',
+              url: 'https://china9.cn',
               name: 'employee_token',
               value: loginData.user.token,
               domain: '.china9.cn',
@@ -1046,7 +1046,7 @@
             });
             if (loginData.gcc) {
               await window.browserAPI.setCookie({
-                url: 'https://dev.china9.cn',
+                url: 'https://china9.cn',
                 name: 'gcc',
                 value: encodeURIComponent(loginData.gcc),  // URL 编码中文字符
                 domain: '.china9.cn',
@@ -1066,7 +1066,7 @@
         console.log('[Login] 用户信息:', userInfo);
         if (userInfo.company && userInfo.company.unique_id) {
           await window.browserAPI.setCookie({
-            url: 'https://dev.china9.cn',
+            url: 'https://china9.cn',
             name: 'company_unique_id',
             value: userInfo.company.unique_id,
             domain: '.china9.cn',
@@ -1079,7 +1079,7 @@
         // 🔑 设置 users_unique_id Cookie（用户唯一标识，后端可能根据这个判断权限）
         if (userInfo.unique_id) {
           await window.browserAPI.setCookie({
-            url: 'https://dev.china9.cn',
+            url: 'https://china9.cn',
             name: 'users_unique_id',
             value: userInfo.unique_id,
             domain: '.china9.cn',
@@ -1182,7 +1182,7 @@
                   sameSite: 'lax'
                 });
                 await window.browserAPI.setCookie({
-                  url: 'https://dev.china9.cn',
+                  url: 'https://china9.cn',
                   name: 'site_id',
                   value: siteIdStr,
                   path: '/',
@@ -1210,7 +1210,7 @@
                   sameSite: 'lax'
                 });
                 await window.browserAPI.setCookie({
-                  url: 'https://dev.china9.cn',
+                  url: 'https://china9.cn',
                   name: 'china_site_id',
                   value: siteIdStr,
                   path: '/',
@@ -1238,7 +1238,7 @@
                   sameSite: 'lax'
                 });
                 await window.browserAPI.setCookie({
-                  url: 'https://dev.china9.cn',
+                  url: 'https://china9.cn',
                   name: 'company_unique_id',
                   value: uniqueId,
                   path: '/',
@@ -1266,7 +1266,7 @@
                   sameSite: 'lax'
                 });
                 await window.browserAPI.setCookie({
-                  url: 'https://dev.china9.cn',
+                  url: 'https://china9.cn',
                   name: 'unique_id',
                   value: uniqueId,
                   path: '/',

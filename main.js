@@ -12096,7 +12096,7 @@ function createWindow() {
     console.log(`[Navigation] 页面导航(补充检测) → ${url}`);
 
     // 检测远程登录页，尝试恢复登录或跳转到本地登录页
-    if (url.includes('dev.china9.cn/aigc_browser/#/login') ||
+    if (url.includes('china9.cn/aigc_browser/#/login') ||
         (url.includes('china9.cn') && url.includes('#/login'))) {
       console.log('[Navigation] 🔄 检测到远程登录页(did-navigate)');
       if (!isNavigatingToLogin) {
@@ -18628,8 +18628,8 @@ ipcMain.handle('get-main-url', async () => {
       return {
         success: true,
         url: url,
-        origin: urlObj.origin,  // 如 https://dev.china9.cn
-        host: urlObj.host,      // 如 dev.china9.cn
+        origin: urlObj.origin,  // 如 https://china9.cn
+        host: urlObj.host,      // 如 china9.cn
         protocol: urlObj.protocol // 如 https:
       };
     }

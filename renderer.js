@@ -90,8 +90,8 @@ const tabGeo = document.getElementById('__tab_geo__');
 
 // AIGC 和 GEO 的 URL（从域名配置动态获取，硬编码值仅为 fallback）
 const isProduction = window.electronAPI && window.electronAPI.isProduction;
-let AIGC_URL = 'https://dev.china9.cn/aigc_browser/';
-let GEO_URL = 'https://dev.china9.cn/aigc_browser/#/geo/dashboard';
+let AIGC_URL = 'https://china9.cn/aigc_browser/';
+let GEO_URL = 'https://china9.cn/aigc_browser/#/geo/dashboard';
 let domainConfigCache = null;
 
 // 从域名配置获取正确的 URL（覆盖 fallback）
@@ -131,7 +131,7 @@ async function getGeoApiBaseUrl() {
 
 async function getAigcApiBaseUrl() {
   const cfg = await getDomainConfigSafe();
-  const aigcPage = cfg && cfg.domains && cfg.domains.aigcPage ? cfg.domains.aigcPage : 'https://dev.china9.cn';
+  const aigcPage = cfg && cfg.domains && cfg.domains.aigcPage ? cfg.domains.aigcPage : 'https://china9.cn';
   return trimTrailingSlash(aigcPage);
 }
 
@@ -1535,20 +1535,20 @@ async function updateAllTokens(newToken, expiresIn, gcc) {
   const chinaCookieBase = { domain: '.china9.cn', path: '/', secure: true };
 
   await window.electronAPI.setCookie({
-    url: 'https://dev.china9.cn',
+    url: 'https://china9.cn',
     name: 'token',
     value: newToken,
     ...chinaCookieBase
   });
   await window.electronAPI.setCookie({
-    url: 'https://dev.china9.cn',
+    url: 'https://china9.cn',
     name: 'access_token',
     value: newToken,
     ...chinaCookieBase
   });
   if (gcc) {
     await window.electronAPI.setCookie({
-      url: 'https://dev.china9.cn',
+      url: 'https://china9.cn',
       name: 'gcc',
       value: encodeURIComponent(gcc),
       ...chinaCookieBase

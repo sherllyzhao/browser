@@ -237,9 +237,9 @@ console.log(mainInfo);
 // 返回值示例:
 // {
 //   success: true,
-//   url: "https://dev.china9.cn/aigc_browser/#/xxx",
-//   origin: "https://dev.china9.cn",     // 协议+域名，用于构建 API 地址
-//   host: "dev.china9.cn",               // 仅域名
+//   url: "https://china9.cn/aigc_browser/#/xxx",
+//   origin: "https://china9.cn",     // 协议+域名，用于构建 API 地址
+//   host: "china9.cn",               // 仅域名
 //   protocol: "https:"                   // 仅协议
 // }
 
@@ -255,8 +255,8 @@ if (mainInfo.success) {
 |------|------|------|
 | success | boolean | 是否成功 |
 | url | string | 完整 URL |
-| origin | string | 协议+域名（如 `https://dev.china9.cn`） |
-| host | string | 仅域名（如 `dev.china9.cn`） |
+| origin | string | 协议+域名（如 `https://china9.cn`） |
+| host | string | 仅域名（如 `china9.cn`） |
 | protocol | string | 仅协议（如 `https:`） |
 
 ### 7. Session 状态检查
@@ -409,7 +409,7 @@ await window.browserAPI.navigateToLocalPage('not-available.html');
 // - 'login.html' - 登录页面
 ```
 
-**使用场景**：当前端在远程服务器（如 `https://dev.china9.cn`）运行时，需要跳转到浏览器本地的 HTML 页面。
+**使用场景**：当前端在远程服务器（如 `https://china9.cn`）运行时，需要跳转到浏览器本地的 HTML 页面。
 
 ### 12. 迁移临时 Session Cookies 到持久化 Session
 ```javascript
@@ -518,7 +518,7 @@ if (sessionResult.success) {
 }
 
 // 提交到后台
-await fetch('https://apidev.china9.cn/api/mediaauth/douyininfo', {
+await fetch('https://apichina9.cn/api/mediaauth/douyininfo', {
   method: 'POST',
   body: JSON.stringify(scanData)
 });
@@ -721,7 +721,7 @@ async function onAuthSuccess(userInfo) {
 // 1. 首页选择要发布的账号并打开发布窗口
 async function publishToAccount(platform, accountId, publishUrl) {
   // 从后台获取该账号的会话数据
-  const response = await fetch(`https://apidev.china9.cn/api/mediaauth/get-session/${accountId}`);
+  const response = await fetch(`https://apichina9.cn/api/mediaauth/get-session/${accountId}`);
   const { sessionData } = await response.json();
 
   // 打开发布窗口，传入 sessionData 参数
@@ -790,7 +790,7 @@ const result = await window.browserAPI.restoreAccountSession('douyin', 'douyin_x
 // 使用示例：打开发布窗口前恢复会话
 async function openPublishWindow(platform, accountId, publishUrl) {
   // 1. 从后台获取账号的会话数据
-  const response = await fetch(`https://apidev.china9.cn/api/mediaauth/get-session/${accountId}`);
+  const response = await fetch(`https://apichina9.cn/api/mediaauth/get-session/${accountId}`);
   const { sessionData } = await response.json();
 
   // 2. 恢复会话数据到账号 session
@@ -860,7 +860,7 @@ window.addEventListener('beforeunload', async (e) => {
   "message": "success",
   "data": {
     "version": "1.0.1",
-    "url": "https://apidev.china9.cn/运营助手 1.0.1.exe"
+    "url": "https://apichina9.cn/运营助手 1.0.1.exe"
   }
 }
 ```

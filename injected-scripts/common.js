@@ -2223,7 +2223,7 @@ if (typeof window.uploadVideo === "function"
     // ===========================
 
     // 根据主窗口域名获取 API 域名（用于授权等接口）
-    // 返回格式：https://dev.china9.cn 或 https://api.china9.cn
+    // 返回格式：https://china9.cn 或 https://api.china9.cn
     window.getApiDomain = async function () {
         // 开发环境域名列表
         const devHosts = [
@@ -2231,14 +2231,14 @@ if (typeof window.uploadVideo === "function"
             "localhost:8080",
             "127.0.0.1:5173",
             "127.0.0.1:8080",
-            "dev.china9.cn",
-            "www.dev.china9.cn",
+            "china9.cn",
+            "www.china9.cn",
             "172.16.6.17:8080",
             "zhjzt.china9.cn",
         ];
 
         // 默认使用开发环境
-        let apiDomain = "https://dev.china9.cn";
+        let apiDomain = "https://china9.cn";
 
         try {
             if (window.browserAPI && window.browserAPI.getMainUrl) {
@@ -2246,11 +2246,11 @@ if (typeof window.uploadVideo === "function"
                 if (mainInfo.success && mainInfo.host) {
                     const host = mainInfo.host.toLowerCase();
 
-                    // 检查是否是开发环境（精确匹配，避免 china9.cn 被 dev.china9.cn 误匹配）
+                    // 检查是否是开发环境（精确匹配，避免 china9.cn 被 china9.cn 误匹配）
                     const isDev = devHosts.some(devHost => host === devHost || host.endsWith('.' + devHost) || devHost === host);
 
                     if (isDev) {
-                        apiDomain = "https://dev.china9.cn";
+                        apiDomain = "https://china9.cn";
                         console.log("[getApiDomain] 检测到开发环境:", host, "→", apiDomain);
                     } else {
                         // 生产环境
