@@ -27,6 +27,8 @@
       "preload.js",
       "content-preload.js",
       "renderer.js",
+      "company-menu.js",
+      "user-menu.js",
       "script-manager.js",
       "domain-config.js",
       "index.html",
@@ -95,6 +97,7 @@
     "electron-builder": "^24.6.4"
   },
   "dependencies": {
-    "fs-extra": "^11.2.0"
+    "fs-extra": "^11.2.0",
+    "pinyin-pro": "^3.29.5"
   }
 }

@@ -15677,22 +15677,13 @@ ipcMain.handle('show-user-menu', async (event) => {
     let settled = false;
     let acting = false; // 切换分支主动关窗时，抑制 blur 误触发 finish
     const contentBounds = mainWindow.getContentBounds();
-    const menuWidth = 248;
+    const menuWidth = 336;
 
-    // 工具函数
-    const escapeHtml = (s) => String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     const maskPhoneForMenu = (phone) => {
       const digits = String(phone || '').replace(/\D/g, '');
       if (digits.length === 11) return digits.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
       return phone || '';
     };
-    // 默认头像（内联 SVG，避免 data: 页面无法解析相对路径）
-    const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#EBEEF5"/><circle cx="20" cy="16" r="7" fill="#C0C4CC"/><path d="M6 37c0-8 6-13 14-13s14 5 14 13" fill="#C0C4CC"/></svg>'
-    );
-
     // 读取并构造账号列表（脱敏，绝不含密码）
     const buildAccountList = () => {
       const accounts = Array.isArray(globalStorage.saved_accounts) ? globalStorage.saved_accounts : [];
@@ -15723,102 +15714,10 @@ ipcMain.handle('show-user-menu', async (event) => {
       });
     };
 
-    // 动态高度：每项 54，分隔线 9，工具项 41×2，退出 44，容器内边距 12，账号区最多显示 6 项
-    const computeHeight = (count) => {
-      const visible = Math.min(count, 6);
-      return visible * 54 + (count > 0 ? 9 : 0) + 41 * 2 + 9 + 44 + 12;
-    };
-
-    // 生成菜单 HTML
-    const buildMenuHtml = (list) => {
-      const itemsHtml = list.map((a) => {
-        const av = a.avatar ? escapeHtml(a.avatar) : DEFAULT_AVATAR;
-        const rowAttr = a.isCurrent ? '' : ` data-action="switch:${a.index}"`;
-        const badge = a.isCurrent ? '<span class="acc-badge">当前</span>' : '';
-        const subHtml = a.sub ? `<div class="acc-sub">${escapeHtml(a.sub)}</div>` : '';
-        return `
-          <div class="acc-item${a.isCurrent ? ' current' : ''}"${rowAttr}>
-            <img class="acc-avatar" src="${av}" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'">
-            <div class="acc-info">
-              <div class="acc-name">${escapeHtml(a.name)}${badge}</div>
-              ${subHtml}
-            </div>
-            <div class="acc-del" data-action="remove:${a.index}" title="删除此账号">×</div>
-          </div>`;
-      }).join('');
-      const accountSection = list.length
-        ? `<div class="acc-list">${itemsHtml}</div><div class="divider"></div>`
-        : '';
-      return `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="UTF-8">
-          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            html, body { background: transparent !important; overflow: hidden; }
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-            .menu { background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); padding: 6px; }
-            .acc-list { max-height: 324px; overflow-y: auto; }
-            .acc-item { display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; gap: 10px; transition: background 0.15s; }
-            .acc-item:hover { background: #F5F7FA; }
-            .acc-item.current, .acc-item.current:hover { cursor: default; background: transparent; }
-            .acc-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #EBEEF5; flex-shrink: 0; }
-            .acc-info { flex: 1; min-width: 0; }
-            .acc-name { font-size: 14px; font-weight: 500; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
-            .acc-badge { font-size: 11px; color: #3E7AFF; background: #ECF3FF; border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
-            .acc-sub { font-size: 12px; color: #909399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .acc-del { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #C0C4CC; flex-shrink: 0; font-size: 18px; line-height: 1; }
-            .acc-del:hover { background: #FEF0F0; color: #F56C6C; }
-            .divider { height: 1px; background: #F0F0F0; margin: 4px 8px; }
-            .tool-item { display: flex; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s; font-size: 14px; color: #303133; gap: 8px; }
-            .tool-item:hover { background: #F5F7FA; }
-            .tool-item svg { width: 16px; height: 16px; }
-            .menu-item { display: flex; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: background 0.15s; font-size: 14px; color: #F56C6C; gap: 8px; }
-            .menu-item:hover { background: #FEF0F0; }
-            .menu-item svg { width: 16px; height: 16px; }
-          </style>
-        </head>
-        <body>
-          <div class="menu">
-            ${accountSection}
-            <div class="tool-item" data-action="clear-cookies">
-              <svg viewBox="0 0 1024 1024" fill="#555">
-                <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"/>
-                <path d="M464 688a48 48 0 1 0 96 0 48 48 0 1 0-96 0zM480 256v272c0 17.7 14.3 32 32 32s32-14.3 32-32V256c0-17.7-14.3-32-32-32s-32 14.3-32 32z"/>
-              </svg>
-              <span>清除登录缓存</span>
-            </div>
-            <div class="tool-item" data-action="change-data-path">
-              <svg viewBox="0 0 1024 1024" fill="#555">
-                <path d="M832 64H192c-17.7 0-32 14.3-32 32v832c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V96c0-17.7-14.3-32-32-32zm-32 832H224V128h576v768z"/>
-                <path d="M608 384h-192c-17.7 0-32 14.3-32 32s14.3 32 32 32h192c17.7 0 32-14.3 32-32s-14.3-32-32-32zM608 576h-192c-17.7 0-32 14.3-32 32s14.3 32 32 32h192c17.7 0 32-14.3 32-32s-14.3-32-32-32z"/>
-              </svg>
-              <span>修改数据目录</span>
-            </div>
-            <div class="divider"></div>
-            <div class="menu-item" data-action="logout">
-              <svg viewBox="0 0 1024 1024" fill="#F56C6C">
-                <path d="M868.352 495.616l-160-160a32 32 0 0 0-45.248 45.248L761.376 479.136l-409.376 0a32 32 0 0 0 0 64l409.376 0-98.272 98.272a32 32 0 1 0 45.248 45.248l160-160a32 32 0 0 0 0-45.248z"/>
-                <path d="M448 800 224 800 224 224l224 0a32 32 0 0 0 0-64L192 160a32 32 0 0 0-32 32l0 640a32 32 0 0 0 32 32l256 0a32 32 0 0 0 0-64z"/>
-              </svg>
-              <span>退出登录</span>
-            </div>
-          </div>
-          <script>
-            const { ipcRenderer } = require('electron');
-            document.querySelectorAll('[data-action]').forEach(function (el) {
-              el.addEventListener('click', function (ev) {
-                ev.stopPropagation();
-                ipcRenderer.send('user-menu-action', el.getAttribute('data-action'));
-              });
-            });
-          </script>
-        </body>
-        </html>
-      `;
-    };
+    const { buildUserMenuHtml, computeUserMenuHeight } = require('./user-menu');
+    let searchQuery = '';
+    const computeHeight = count => computeUserMenuHeight(count, contentBounds.height - 65);
+    const buildMenuHtml = list => buildUserMenuHtml(list, searchQuery);
 
     const cleanup = () => {
       ipcMain.removeListener('user-menu-action', onAction);
@@ -15849,8 +15748,17 @@ ipcMain.handle('show-user-menu', async (event) => {
     };
 
     // 菜单动作处理（可重复响应：删除后原地刷新并重新挂载监听）
-    const onAction = async (e, action) => {
+    const onAction = async (e, action, query) => {
+      if (!userMenuWindow || e.sender !== userMenuWindow.webContents) {
+        ipcMain.once('user-menu-action', onAction);
+        return;
+      }
+      if (typeof query === 'string') searchQuery = query;
       try {
+        if (action === 'close') {
+          finish({ selected: false, action: null });
+          return;
+        }
         if (action === 'logout') {
           finish({ selected: true, action: 'logout' });
           return;
@@ -16078,29 +15986,24 @@ ipcMain.handle('show-user-menu', async (event) => {
 let companyMenuWindow = null;
 
 ipcMain.handle('show-company-menu', async (event, companies, currentUniqueId) => {
-  // 如果已有菜单窗口，先关闭
   if (companyMenuWindow && !companyMenuWindow.isDestroyed()) {
     companyMenuWindow.close();
-    companyMenuWindow = null;
     return { selected: false };
   }
+  if (!mainWindow || mainWindow.isDestroyed()) return { selected: false };
 
+  const { createCompanySearchEntries, buildCompanyMenuHtml } = require('./company-menu');
+  const validCompanies = createCompanySearchEntries(companies);
+  const menuHtml = buildCompanyMenuHtml(validCompanies, currentUniqueId);
   return new Promise((resolve) => {
     const contentBounds = mainWindow.getContentBounds();
-    const menuWidth = 320;
-    const menuHeight = Math.min(companies.length * 56 + 16, 400);
-
-    // 计算菜单位置：对齐公司切换按钮
-    const menuX = contentBounds.x + contentBounds.width - menuWidth - 300;
-    const menuY = contentBounds.y + 55;
-
-    console.log('[Company Menu] Creating menu window at:', menuX, menuY);
-
-    companyMenuWindow = new BrowserWindow({
+    const menuWidth = 360;
+    const menuHeight = Math.min(Math.max(validCompanies.length * 58 + 128, 240), 440);
+    const menuWindow = new BrowserWindow({
       width: menuWidth,
       height: menuHeight,
-      x: menuX,
-      y: menuY,
+      x: contentBounds.x + Math.max(0, contentBounds.width - menuWidth - 300),
+      y: contentBounds.y + 55,
       frame: false,
       transparent: true,
       resizable: false,
@@ -16115,148 +16018,44 @@ ipcMain.handle('show-company-menu', async (event, companies, currentUniqueId) =>
         sandbox: false
       }
     });
+    companyMenuWindow = menuWindow;
+    let finished = false;
 
-    companyMenuWindow.once('ready-to-show', () => {
-      if (companyMenuWindow && !companyMenuWindow.isDestroyed()) {
-        companyMenuWindow.show();
-        companyMenuWindow.focus();
-        console.log('[Company Menu] Window shown');
+    // 所有关闭路径统一结算并解绑，避免反复搜索/取消后遗留 IPC 监听器。
+    const finish = (result = { selected: false }) => {
+      if (finished) return;
+      finished = true;
+      ipcMain.removeListener('company-selected', onSelected);
+      ipcMain.removeListener('company-menu-close', onCancel);
+      if (companyMenuWindow === menuWindow) companyMenuWindow = null;
+      resolve(result);
+      if (!menuWindow.isDestroyed()) menuWindow.close();
+    };
+    const onSelected = (selectionEvent, uniqueId) => {
+      if (selectionEvent.sender !== menuWindow.webContents) return;
+      const company = validCompanies.find(item => item.unique_id === uniqueId);
+      if (!company) return;
+      finish({ selected: true, uniqueId: company.unique_id, companyName: company.abbreviation || company.name });
+    };
+    const onCancel = (cancelEvent) => {
+      if (cancelEvent.sender === menuWindow.webContents) finish();
+    };
+
+    ipcMain.on('company-selected', onSelected);
+    ipcMain.on('company-menu-close', onCancel);
+    menuWindow.once('ready-to-show', () => {
+      if (!finished && !menuWindow.isDestroyed()) {
+        menuWindow.show();
+        menuWindow.focus();
       }
     });
-
-    companyMenuWindow.on('blur', () => {
-      if (companyMenuWindow && !companyMenuWindow.isDestroyed()) {
-        companyMenuWindow.close();
-        companyMenuWindow = null;
-        resolve({ selected: false });
-      }
+    menuWindow.on('blur', () => finish());
+    menuWindow.on('closed', () => finish());
+    menuWindow.webContents.on('render-process-gone', () => finish());
+    menuWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(menuHtml)).catch(err => {
+      console.error('[Company Menu] 加载菜单失败:', err);
+      finish();
     });
-
-    companyMenuWindow.on('closed', () => {
-      companyMenuWindow = null;
-    });
-
-    ipcMain.once('company-selected', (e, uniqueId, companyName) => {
-      if (companyMenuWindow && !companyMenuWindow.isDestroyed()) {
-        companyMenuWindow.close();
-        companyMenuWindow = null;
-      }
-      resolve({ selected: true, uniqueId, companyName });
-    });
-
-    const validCompanies = companies.filter(c => c && typeof c === 'object' && (c.name || c.abbreviation));
-    const companiesJson = JSON.stringify(validCompanies);
-    const menuHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          html, body {
-            background: transparent !important;
-            overflow: hidden;
-          }
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-          }
-          .menu {
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-            padding: 8px 0;
-            max-height: 384px;
-            overflow-y: auto;
-          }
-          .menu-item {
-            display: flex;
-            align-items: center;
-            padding: 12px 16px;
-            cursor: pointer;
-            transition: background 0.15s;
-          }
-          .menu-item:hover {
-            background: #F5F7FA;
-          }
-          .menu-item.active {
-            background: #FFF7ED;
-          }
-          .company-logo {
-            width: 28px;
-            height: 28px;
-            border-radius: 6px;
-            background: #E4E7ED;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            color: #909399;
-            margin-right: 12px;
-            flex-shrink: 0;
-            overflow: hidden;
-          }
-          .company-logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-          }
-          .menu-item.active .company-logo {
-            background: #FF8C00;
-            color: #fff;
-          }
-          .company-name {
-            flex: 1;
-            font-size: 14px;
-            color: #303133;
-            word-break: break-all;
-          }
-          .menu-item.active .company-name {
-            color: #FF8C00;
-            font-weight: 500;
-          }
-          .check-icon {
-            width: 16px;
-            height: 16px;
-            margin-left: 8px;
-            opacity: 0;
-          }
-          .menu-item.active .check-icon {
-            opacity: 1;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="menu" id="menu"></div>
-        <script>
-          const { ipcRenderer } = require('electron');
-          const companies = ${companiesJson};
-          const currentUniqueId = ${JSON.stringify(currentUniqueId)};
-
-          const menu = document.getElementById('menu');
-          companies.forEach(company => {
-            const item = document.createElement('div');
-            item.className = 'menu-item' + (company.unique_id === currentUniqueId ? ' active' : '');
-            const displayName = company.abbreviation || company.name || '';
-            const logoHtml = company.logo
-              ? '<img src="' + company.logo + '" alt="">'
-              : displayName.charAt(0);
-            item.innerHTML =
-              '<div class="company-logo">' + logoHtml + '</div>' +
-              '<span class="company-name" title="' + (company.name || '') + '">' + displayName + '</span>' +
-              '<svg class="check-icon" viewBox="0 0 1024 1024" fill="#FF8C00">' +
-                '<path d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"/>' +
-              '</svg>';
-            item.onclick = () => {
-              ipcRenderer.send('company-selected', company.unique_id, displayName);
-            };
-            menu.appendChild(item);
-          });
-        </script>
-      </body>
-      </html>
-    `;
-
-    companyMenuWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(menuHtml));
   });
 });
 

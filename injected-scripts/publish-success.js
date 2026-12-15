@@ -36,6 +36,37 @@
     }
   })();
 
+  // 知乎定时发布会跳回文章草稿列表；该页面同时也是内容管理入口。
+  const isZhihuScheduledSuccessPage = (() => {
+    try {
+      const url = new URL(currentUrl);
+      return url.hostname === 'www.zhihu.com'
+        && url.pathname === '/creator/manage/creation/draft'
+        && url.searchParams.get('type') === 'article';
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  if (isZhihuScheduledSuccessPage) {
+    // 必须由主进程确认窗口用途，不能仅凭同域 localStorage 判断是否正在发布。
+    const api = window.browserAPI;
+    if (!api || typeof api.getWindowContext !== 'function' || typeof api.getWindowId !== 'function') {
+      console.log('[发布成功] ℹ️ 无法确认知乎窗口用途，跳过处理');
+      return;
+    }
+    try {
+      const context = await api.getWindowContext();
+      if (!context || context.purpose !== 'publish') {
+        console.log('[发布成功] ℹ️ 知乎内容管理或其他非发布窗口，跳过处理');
+        return;
+      }
+    } catch (e) {
+      console.warn('[发布成功] ⚠️ 获取知乎窗口用途失败，跳过处理:', e.message);
+      return;
+    }
+  }
+
   // 知乎编辑页：/write 或 /p/xxx/edit
   // 其他平台的编辑页关键词
   const editPagePatterns = [
@@ -47,8 +78,8 @@
     '/addarticle'
   ];
 
-  // 小红书成功页 URL 也带 /publish，不能按通用编辑页规则跳过。
-  if (!isXiaohongshuPublishSuccessPage && editPagePatterns.some(pattern => currentPath.includes(pattern))) {
+  // 小红书成功页带 /publish，知乎定时成功页带 /draft，需精确排除通用规则。
+  if (!isXiaohongshuPublishSuccessPage && !isZhihuScheduledSuccessPage && editPagePatterns.some(pattern => currentPath.includes(pattern))) {
     console.log(`[发布成功] ⏭️ 检测到编辑页 URL (${currentPath})，跳过执行`);
     return;
   }
@@ -111,6 +142,24 @@
     }
   }
 
+  let zhihuPublishData = null;
+  if (isZhihuScheduledSuccessPage) {
+    // 仅接受当前窗口的有效标记，忽略通用标记和其他窗口的历史数据。
+    try {
+      if (windowId) {
+        zhihuPublishData = globalPublishData?.publishId
+          ? globalPublishData
+          : JSON.parse(localStorage.getItem(`PUBLISH_SUCCESS_DATA_${windowId}`) || 'null');
+      }
+    } catch (e) {
+      console.warn('[发布成功] ⚠️ 读取知乎当前窗口发布标记失败:', e.message);
+    }
+    if (!zhihuPublishData?.publishId) {
+      console.log('[发布成功] ℹ️ 知乎当前窗口没有有效发布标记，跳过处理');
+      return;
+    }
+  }
+
   console.log('[发布成功] 🔍 检测发布标记...');
   console.log('[发布成功] - sohuPublishSuccessFlag:', !!window.__sohuPublishSuccessFlag);
   console.log('[发布成功] - PUBLISH_SUCCESS_DATA:', !!localStorage.getItem('PUBLISH_SUCCESS_DATA'));
@@ -137,11 +186,11 @@
 
     // 读取保存的发布数据
     // 优先级：globalData > 窗口专属 localStorage > 通用 localStorage
-    let publishData = null;
-    let usedSource = null;
+    let publishData = zhihuPublishData;
+    let usedSource = zhihuPublishData ? '知乎当前窗口标记' : null;
     try {
       // 1. 优先使用 globalData（最可靠）
-      if (globalPublishData) {
+      if (!publishData && globalPublishData) {
         publishData = globalPublishData;
         usedSource = 'globalData';
         console.log('[发布成功] 📦 从 globalData 读取到数据:', publishData);
